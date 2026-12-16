@@ -1,0 +1,98 @@
+@host = http://localhost:5420
+@staff_token = PASTE_STAFF_TOKEN_HERE
+@admin_token = PASTE_ADMIN_TOKEN_HERE
+
+### 1. Expect 200 with fees
+GET {{host}}/api/parcels
+
+### 2. Expect 401
+POST {{host}}/api/parcels
+X-Client: Branch desk
+Content-Type: application/json
+
+{
+  "trackingCode": "PT-200201",
+  "recipient": "Damion Clarke",
+  "weightKg": 4.2,
+  "status": "Received",
+  "branchId": 5
+}
+
+### 3. Expect 200 + token; paste into staff_token
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "staff@parceltrack.test",
+  "password": "Pass123!"
+}
+
+### 4. Expect 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "staff@parceltrack.test",
+  "password": "WrongPassword!"
+}
+
+### 5. Expect 201 + Location
+POST {{host}}/api/parcels
+Authorization: Bearer {{staff_token}}
+X-Client: Branch desk
+Content-Type: application/json
+
+{
+  "trackingCode": "PT-200201",
+  "recipient": "Damion Clarke",
+  "weightKg": 4.2,
+  "status": "Received",
+  "branchId": 5
+}
+
+### 6. Expect 400 tracking code message
+POST {{host}}/api/parcels
+Authorization: Bearer {{staff_token}}
+X-Client: Branch desk
+Content-Type: application/json
+
+{
+  "trackingCode": "AB-12",
+  "recipient": "Damion Clarke",
+  "weightKg": 4.2,
+  "status": "Received",
+  "branchId": 5
+}
+
+### 7. Expect 400 missing X-Client message
+POST {{host}}/api/parcels
+Authorization: Bearer {{staff_token}}
+Content-Type: application/json
+
+{
+  "trackingCode": "PT-200202",
+  "recipient": "Nadine Walker",
+  "weightKg": 1.0,
+  "status": "Received",
+  "branchId": 1
+}
+
+### 8. Expect 403
+DELETE {{host}}/api/parcels/5
+Authorization: Bearer {{staff_token}}
+X-Client: Branch desk
+
+### 9. Expect 200 + token; paste into admin_token
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@parceltrack.test",
+  "password": "Pass123!"
+}
+
+### 10. Expect 204
+DELETE {{host}}/api/parcels/5
+Authorization: Bearer {{admin_token}}
+X-Client: Branch desk
+
